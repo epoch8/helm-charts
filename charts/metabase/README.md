@@ -79,9 +79,11 @@ The following table lists the configurable parameters of the Metabase chart and 
 | emojiLogging                     | Get a funny emoji in service log                            | true              |
 | javaOpts                         | JVM options                                                 | null              |
 | pluginsDirectory                 | A directory with Metabase plugins                           | null              |
+| livenessProbe.path               | HTTP path for the liveness probe                            | /api/health       |
 | livenessProbe.initialDelaySeconds | Delay before liveness probe is initiated                   | 120               |
 | livenessProbe.timeoutSeconds     | When the probe times out                                    | 30                |
 | livenessProbe.failureThreshold   | Minimum consecutive failures for the probe                  | 6                 |
+| readinessProbe.path              | HTTP path for the readiness probe                           | /api/health       |
 | readinessProbe.initialDelaySeconds | Delay before readiness probe is initiated                 | 30                |
 | readinessProbe.timeoutSeconds    | When the probe times out                                    | 3                 |
 | readinessProbe.periodSeconds     | How often to perform the probe                              | 5                 |
@@ -98,6 +100,7 @@ The following table lists the configurable parameters of the Metabase chart and 
 | ingress.annotations              | Ingress annotations configuration                           | {}                |
 | ingress.tls                      | Ingress TLS configuration                                   | null              |
 | log4jProperties                  | Custom `log4j.properties` file                              | null              |
+| configs                          | Files (`name`, `value`, optional `mountPath`, default `/configs/<name>`) put into a ConfigMap and mounted into the container | []                |
 | resources                        | Server resource requests and limits                         | {}                |
 | nodeSelector                     | Node labels for pod assignment                              | {}                |
 | tolerations                      | Toleration labels for pod assignment                        | []                |

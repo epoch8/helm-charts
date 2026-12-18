@@ -1,0 +1,105 @@
+suite: metabase
+templates:
+  - templates/deployment.yaml
+  - templates/configs-configmap.yaml
+  - templates/config.yaml
+tests:
+  - it: uses /api/health for probes by default
+    template: templates/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.path
+          value: /api/health
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /api/health
+
+  - it: allows overriding probe paths
+    template: templates/deployment.yaml
+    set:
+      livenessProbe.path: /live
+      readinessProbe.path: /ready
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.path
+          value: /live
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /ready
+
+  - it: does not create configs ConfigMap by default
+    template: templates/configs-configmap.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: does not add volume mounts by default
+    template: templates/deployment.yaml
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].volumeMounts
+      - notExists:
+          path: spec.template.metadata.annotations["checksum/configs"]
+
+  - it: creates ConfigMap from configs
+    template: templates/configs-configmap.yaml
+    values:
+      - configs-values.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-metabase-configs
+      - equal:
+          path: data["ca.crt"]
+          value: |
+            -----BEGIN CERTIFICATE-----
+            test
+            -----END CERTIFICATE-----
+      - equal:
+          path: data["other.txt"]
+          value: |
+            hello
+
+  - it: mounts configs into the container
+    template: templates/deployment.yaml
+    values:
+      - configs-values.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: configs
+            configMap:
+              name: RELEASE-NAME-metabase-configs
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: configs
+            mountPath: /ch_cert/ca.crt
+            subPath: ca.crt
+            readOnly: true
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: configs
+            mountPath: /configs/other.txt
+            subPath: other.txt
+            readOnly: true
+      - exists:
+          path: spec.template.metadata.annotations["checksum/configs"]
+
+  - it: keeps log4j mount together with configs
+    template: templates/deployment.yaml
+    values:
+      - configs-values.yaml
+    set:
+      log4jProperties: "log4j.rootLogger=INFO"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: config
+            mountPath: /tmp/conf/
+      - lengthEqual:
+          path: spec.template.spec.containers[0].volumeMounts
+          count: 3
