@@ -1,0 +1,9 @@
+configs:
+  - name: ca.crt
+    mountPath: /ch_cert/ca.crt
+    value: |
+      -----BEGIN CERTIFICATE-----
+      test
+      -----END CERTIFICATE-----
+  - name: other.txt
+    value: hello

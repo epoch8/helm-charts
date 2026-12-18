@@ -18,6 +18,9 @@ spec:
     metadata:
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/config.yaml") . | sha256sum }}
+        {{- if .Values.configs }}
+        checksum/configs: {{ include (print $.Template.BasePath "/configs-configmap.yaml") . | sha256sum }}
+        {{- end }}
         {{- if .Values.podAnnotations }}
 {{ toYaml .Values.podAnnotations | trim | indent 8 }}
         {{- end }}
@@ -131,23 +134,31 @@ spec:
             - containerPort: {{ .Values.service.internalPort }}
           livenessProbe:
             httpGet:
-              path: /
+              path: {{ .Values.livenessProbe.path | default "/api/health" }}
               port: {{ .Values.service.internalPort }}
             initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds }}
             timeoutSeconds: {{ .Values.livenessProbe.timeoutSeconds }}
             failureThreshold: {{ .Values.livenessProbe.failureThreshold }}
           readinessProbe:
             httpGet:
-              path: /
+              path: {{ .Values.readinessProbe.path | default "/api/health" }}
               port: {{ .Values.service.internalPort }}
             initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
             timeoutSeconds: {{ .Values.readinessProbe.timeoutSeconds }}
             periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
-          {{- if .Values.log4jProperties }}
+          {{- if or .Values.log4jProperties .Values.configs }}
           volumeMounts:
+            {{- if .Values.log4jProperties }}
             - name: config
               mountPath: /tmp/conf/
-          {{- end}}
+            {{- end }}
+            {{- range .Values.configs }}
+            - name: configs
+              mountPath: {{ .mountPath | default (printf "/configs/%s" .name) | quote }}
+              subPath: {{ .name }}
+              readOnly: true
+            {{- end }}
+          {{- end }}
           resources:
 {{ toYaml .Values.resources | indent 12 }}
     {{- with .Values.nodeSelector }}
@@ -170,4 +181,9 @@ spec:
             items:
             - key: log4j.properties
               path: log4j.properties
+        {{- end }}
+        {{- if .Values.configs }}
+        - name: configs
+          configMap:
+            name: {{ template "metabase.fullname" . }}-configs
         {{- end }}

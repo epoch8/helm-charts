@@ -69,11 +69,13 @@ session: {}
   # sessionCookies:
 
 livenessProbe:
+  path: /api/health
   initialDelaySeconds: 120
   timeoutSeconds: 30
   failureThreshold: 6
 
 readinessProbe:
+  path: /api/health
   initialDelaySeconds: 30
   timeoutSeconds: 3
   periodSeconds: 5
@@ -107,6 +109,16 @@ ingress:
     # - secretName: metabase-tls
     #   hosts:
     #     - metabase.domain.com
+
+# Files to put into a ConfigMap and mount into the metabase container (via subPath).
+# mountPath defaults to /configs/<name>. Pods restart automatically when content changes.
+configs: []
+  # - name: YandexInternalRootCA.crt
+  #   mountPath: /ch_cert/YandexInternalRootCA.crt
+  #   value: |
+  #     -----BEGIN CERTIFICATE-----
+  #     ...
+  #     -----END CERTIFICATE-----
 
 # A custom log4j.properties file can be provided using a multiline YAML string.
 # See https://github.com/metabase/metabase/blob/master/resources/log4j.properties
